@@ -1,73 +1,88 @@
-# React + TypeScript + Vite
+# gnp-client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The web app for **OpenGNP**: create feedback forms, collect responses, and read AI-grouped topics, sentiment, and trends on a dashboard. Built with React, TypeScript, Vite, and Tailwind CSS.
 
-Currently, two official plugins are available:
+Set up [gnp-server](../gnp-server) (and ideally [gnp-ai](../gnp-ai)) first: the app needs the API running.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Prerequisites
 
-## React Compiler
+| Tool | Version | Check |
+| --- | --- | --- |
+| [Bun](https://bun.com/docs/installation) | 1.3+ | `bun --version` |
+| gnp-server | running on http://localhost:3000 | `curl http://localhost:3000/api/health` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Installation
 
-## Expanding the ESLint configuration
+### 1. Install dependencies
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd gnp-client
+bun install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### 2. Configure environment
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cp .env.example .env
 ```
+
+The defaults work locally, including Microsoft sign-in with the project's app registration:
+
+```bash
+VITE_API_URL=http://localhost:3000/api
+VITE_MSAL_CLIENT_ID=6222f907-9a19-4a54-a82e-734c2d41dbd9
+VITE_MSAL_TENANT_ID=common
+```
+
+These must match `MICROSOFT_CLIENT_ID` and `MICROSOFT_TENANT_ID` in gnp-server's `.env` (they do by default).
+
+### 3. Start the app
+
+```bash
+bun run dev
+```
+
+Open http://localhost:5173.
+
+## Using the app
+
+1. Click **Sign in with Microsoft** and sign in with any Microsoft account (work, school, or personal). Your account is created on first sign-in.
+2. Create a form: in the sidebar click **Create → Create form**, add a question, and click **Publish**.
+3. Open the form link in another tab and submit a response. It appears on the form's dashboard.
+4. After running [gnp-ai](../gnp-ai), open http://localhost:5173/demo to see the topics, sentiment, and trends the AI found in the 214 demo responses.
+
+### Signing in without Microsoft
+
+Admin accounts can sign in with email and password at http://localhost:5173/login/email. gnp-server's `bun run seed:dashboard` creates a local admin (`admin@sit.kmutt.ac.th`, password `mock-hashed-password`) that owns a sample survey with a full dashboard. Use it on your local database only.
+
+### Using your own Microsoft app registration
+
+Create a Single-page application in Microsoft Entra ID, add `http://localhost:5173/redirect.html` as a redirect URI, and put its client ID in both `.env` files. Leave `VITE_MSAL_CLIENT_ID` empty to hide the Microsoft button and show the email form on `/login` instead.
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Start the dev server on port 5173 |
+| `bun run build` | Type-check and build for production into `dist/` |
+| `bun run preview` | Serve the production build |
+| `bun run test` | Run unit tests (Vitest) |
+| `bun run lint` | Run ESLint |
+| `bun run test:e2e` | Run browser tests (Playwright); see [e2e/README.md](e2e/README.md) |
+
+## Project structure
+
+```
+src/
+  api/         API calls and React Query hooks
+  components/  UI, grouped by area (dashboard, forms, navigation, ui primitives)
+  pages/       one component per route
+  lib/         auth, API client, helpers
+  data/        types and sample data
+qa-testing/    unit tests
+e2e/           browser tests
+```
+
+## Deployment
+
+Production is built into an nginx Docker image ([Dockerfile](Dockerfile)); see [gnp-server/deploy/README.md](../gnp-server/deploy/README.md).
